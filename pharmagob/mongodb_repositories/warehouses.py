@@ -6,8 +6,11 @@ from .base import BaseMongoDbRepository
 
 ALLOWED_SEARCH_INDEX = "allowed_umu_id_name"
 """Índice Atlas de `atlas_search_indexes/warehouses.allowed_umu_id_name.json`:
-`umu_id` (token + string keyword + autocomplete), `name` (autocomplete),
-`type` (token), `disabled` (boolean), `created_at` (number)."""
+`umu_id` (token + string keyword + autocomplete), `name` y `address`
+(autocomplete), `type` (token), `disabled` (boolean), `created_at` (number).
+En DEV y PROD `name` es "ISEM" en todos los almacenes: el nombre real de la
+farmacia va al inicio de `address` ("FARMACIA HOSP MPAL VALERIO TRUJANO…"),
+por eso la búsqueda también autocompleta sobre `address`."""
 
 
 def allowed_umus_filter(*, all_real: bool, explicit: List[str], real_umu_pattern: str) -> dict:
@@ -156,9 +159,10 @@ class WarehouseRepository(BaseMongoDbRepository):
         created_at_lt: Optional[int] = None,
         sort: Optional[Dict[str, int]] = None,
     ) -> Tuple[int, List[dict]]:
-        """Autocompletado por clave (`umu_id`) o nombre dentro de los
-        almacenes permitidos. Filtra `disabled` (el campo del modelo; la
-        búsqueda heredada filtra `disable`, que no existe)."""
+        """Autocompletado por clave (`umu_id`), nombre o dirección (donde
+        hoy vive el nombre real de la farmacia) dentro de los almacenes
+        permitidos. Filtra `disabled` (el campo del modelo; la búsqueda
+        heredada filtra `disable`, que no existe)."""
         if not all_real and not explicit:
             return 0, []
         search: dict = {
@@ -170,6 +174,7 @@ class WarehouseRepository(BaseMongoDbRepository):
                             "should": [
                                 autocomplete("umu_id", search_str),
                                 autocomplete("name", search_str),
+                                autocomplete("address", search_str),
                             ],
                             "minimumShouldMatch": 1,
                         }
