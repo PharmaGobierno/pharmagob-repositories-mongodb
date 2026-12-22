@@ -7,6 +7,7 @@ One JSON per index, in the full format accepted by the Atlas Administration API 
 | `inventory-count-tasks.autocomplete_task_name_scheduled_at.json` | `inventory-count-tasks` | `TASK_NAME_SEARCH_INDEX` (`inventory_count_tasks.py`) | `search_by_task_name` |
 | `inventory-count-schedules.autocomplete_schedule_name_created_at.json` | `inventory-count-schedules` | `SCHEDULE_NAME_SEARCH_INDEX` (`inventory_count_schedules.py`) | `search_by_schedule_name` |
 | `inventory-count-lines.autocomplete_item_id_foreign_id_resolved_at.json` | `inventory-count-lines` | `ITEM_SEARCH_INDEX` (`inventory_count_lines.py`) | `search_by_item` |
+| `warehouses.allowed_umu_id_name.json` | `warehouses` | `ALLOWED_SEARCH_INDEX` (`warehouses.py`) | `search_allowed` (multi-UMU, REP-09): autocomplete by `umu_id` or `name` restricted to the UMUs of the token |
 
 `inventory-count-events` has no Atlas index: its search is an exact folio lookup with a mandatory date range, served by the regular indexes of `inventory_count_indexes.py`.
 
@@ -16,6 +17,7 @@ One JSON per index, in the full format accepted by the Atlas Administration API 
 - `autocomplete` with `edgeGram`, `foldDiacritics: true` and `lucene.standard` (lower-cases): "físico" and "fisico" match the same task. `task_name` / `schedule_name` use 2–20 grams; `item.id` / `item.foreign_id` copy the existing `location-contents` index (`autocomplete_item_id_range_expiration_date_range_quantity`, 2–15 grams) so the search by key behaves like the inventory screen.
 - `token` without normalizer for the exact values (`umu_id`, `status`, enums, `lot`, `task.id`). Atlas resolves `equals` and `in` on `token`.
 - Nested fields (`item`, `task`, `resolution`) are mapped as `document`.
+- `warehouses.umu_id` is mapped three times: `token` (for `in` and `sort`), `string` with `lucene.keyword` (the `regex` operator that selects the real UMUs `MC[A-Z]{3}[0-9]{6}` only works on keyword strings) and `autocomplete` with `lucene.keyword` (prefix by key, 3–11 grams). `name` is a standard 2–20 gram autocomplete; `disabled` is `boolean` so `equals` can exclude the disabled warehouses.
 - `deleted_at` is mapped as `number` and the soft deleted lines are excluded with a **numeric range** (`mustNot: [{range: {path: "deleted_at", gte: 0}}]`, helper `_search.has_number`), **not with `exists`**. Verified against Atlas DEV on 2026-11-03: a live line is stored as `deleted_at: null` (`.dict()` keeps every key) and the `exists` operator treats a null key as existing, so `mustNot: exists` returned 0 lines out of 60, while the range matched exactly the 5 deleted ones. The same applies to any optional field written as `null`.
 
 - `pending_adjustment_quantity` (lines) is mapped as `number`: it is the signed difference still to apply, set while the line is in `ADJUSTMENT` / `APPLYING` (H-28, domain v1.6.6), and it is what `search_by_item(adjustment_sign=…)` filters. `resolution.adjustment_quantity` stays mapped for the histories but is `null` on pending lines, so it cannot drive that filter.
