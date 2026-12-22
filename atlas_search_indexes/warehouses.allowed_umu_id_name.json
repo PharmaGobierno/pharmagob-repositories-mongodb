@@ -1,0 +1,33 @@
+{
+  "name": "allowed_umu_id_name",
+  "database": "<database>",
+  "collectionName": "warehouses",
+  "mappings": {
+    "dynamic": false,
+    "fields": {
+      "umu_id": [
+        { "type": "token" },
+        { "type": "string", "analyzer": "lucene.keyword" },
+        {
+          "type": "autocomplete",
+          "analyzer": "lucene.keyword",
+          "tokenization": "edgeGram",
+          "minGrams": 3,
+          "maxGrams": 11,
+          "foldDiacritics": false
+        }
+      ],
+      "name": {
+        "type": "autocomplete",
+        "analyzer": "lucene.standard",
+        "tokenization": "edgeGram",
+        "minGrams": 2,
+        "maxGrams": 20,
+        "foldDiacritics": true
+      },
+      "type": { "type": "token" },
+      "disabled": { "type": "boolean" },
+      "created_at": { "type": "number" }
+    }
+  }
+}
