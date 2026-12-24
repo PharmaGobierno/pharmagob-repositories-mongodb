@@ -25,6 +25,14 @@
         "maxGrams": 20,
         "foldDiacritics": true
       },
+      "address": {
+        "type": "autocomplete",
+        "analyzer": "lucene.standard",
+        "tokenization": "edgeGram",
+        "minGrams": 2,
+        "maxGrams": 20,
+        "foldDiacritics": true
+      },
       "type": { "type": "token" },
       "disabled": { "type": "boolean" },
       "created_at": { "type": "number" }

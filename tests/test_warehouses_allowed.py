@@ -105,7 +105,7 @@ def test_empty_scope_never_hits_mongo(db_manager, collection):
     collection.aggregate.assert_not_called()
 
 
-def test_search_by_key_or_name_within_the_scope(db_manager, collection):
+def test_search_by_key_name_or_address_within_the_scope(db_manager, collection):
     repo = WarehouseRepository(db_manager, "warehouses")
     collection.aggregate.return_value.next.return_value = {"results": [{"_id": "w"}], "count": 7}
     count, items = repo.search_allowed(
@@ -130,6 +130,7 @@ def test_search_by_key_or_name_within_the_scope(db_manager, collection):
                 "should": [
                     {"autocomplete": {"query": "Vale", "path": "umu_id"}},
                     {"autocomplete": {"query": "Vale", "path": "name"}},
+                    {"autocomplete": {"query": "Vale", "path": "address"}},
                 ],
                 "minimumShouldMatch": 1,
             }
